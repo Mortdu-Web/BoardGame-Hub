@@ -1,0 +1,17 @@
+{% extends "jeux/baseScore.html" %}
+
+{% block title %}Flip 7 — Tableau des scores{% endblock %}
+
+{% block score_styles %}
+  <link rel="stylesheet" href="{{ url_for('flip7.static', filename='css/flip7.css') }}"/>
+{% endblock %}
+
+{% block score_title %}Flip 7 — Tableau des scores{% endblock %}
+{% block score_subtitle %}Sélectionnez les joueurs, ajoutez une manche à chaque tour et suivez le score total{% endblock %}
+
+{% block submit_url %}{{ url_for('flip7.flip7_submit') }}{% endblock %}
+
+{% block game_script %}
+  <script type="module" src="{{ url_for('flip7.static', filename='js/flip7.js') }}"></script>
+{% endblock %}
+x

@@ -32,7 +32,7 @@ app/
 ## Routes
 - `<URL_PREFIX>/` : hub (recherche + filtre par nombre de joueurs)
 - `<URL_PREFIX>/<slug>/` : présentation du jeu
-- `<URL_PREFIX>/<slug>/game` : tableau des scores (ohanami, skyjo, trainMexicain, tresFute)
+- `<URL_PREFIX>/<slug>/game` : tableau des scores (ohanami, skyjo, trainMexicain, tresFute, flip7)
 - `<URL_PREFIX>/<slug>/submit` : enregistrement des scores (POST JSON)
 - `<URL_PREFIX>/players` : utilisateurs Keycloak + une entrée `{generic: true}` pour le compte « jeux »
 - `<URL_PREFIX>/players/me` : `{generic, joueur}` pour l'utilisateur connecté

@@ -26,5 +26,6 @@
   <script>
     const BASE_JS_URL = "{{ url_for('jeux.static', filename='js/base.js') }}";
   </script>
+  <script src="{{ url_for('jeux.static', filename='js/score-storage.js') }}"></script>
   <script type="module" src="{{ url_for('trainMexicain.static', filename='js/trainMexicain.js') }}"></script>
 {% endblock %}

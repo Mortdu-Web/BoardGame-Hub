@@ -12,5 +12,6 @@
 {% block submit_url %}{{ url_for('skyjo.skyjo_submit') }}{% endblock %}
 
 {% block game_script %}
+  <script src="{{ url_for('jeux.static', filename='js/score-storage.js') }}"></script>
   <script type="module" src="{{ url_for('skyjo.static', filename='js/skyjo.js') }}"></script>
 {% endblock %}

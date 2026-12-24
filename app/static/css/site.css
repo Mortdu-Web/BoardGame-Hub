@@ -52,12 +52,12 @@ input, select, button { font: inherit; }
 .gp-list { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow-y: auto; border: 1px solid var(--line); }
 .gp-list:empty { display: none; }
 .gp-list li + li { border-top: 1px solid var(--line); }
-.gp-item { display: block; width: 100%; padding: .6rem .8rem; text-align: left; background: transparent; color: var(--accent); border: 0; cursor: pointer; }
+.gp-item { display: flex; align-items: center; min-height: 44px; width: 100%; padding: .6rem .8rem; text-align: left; background: transparent; color: var(--accent); border: 0; cursor: pointer; }
 .gp-item:hover, .gp-item:focus-visible { background: var(--bg); outline: none; }
 .gp-empty { margin: 0; color: var(--muted); font-size: .9rem; }
 .gp-new { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--gold); cursor: pointer; letter-spacing: .04em; }
 .gp-fields { display: flex; gap: 8px; }
-.gp-fields input { flex: 1 1 0; min-width: 0; padding: .55rem .7rem; border: 1px solid var(--line); background: var(--surface); color: var(--accent); }
+.gp-fields input { flex: 1 1 0; min-width: 0; min-height: 44px; font-size: 16px; padding: .55rem .7rem; border: 1px solid var(--line); background: var(--surface); color: var(--accent); }
 .gp-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: .75rem; }
 .gp-error { margin: 0; color: #b42318; font-size: .85rem; }
 .topbar-link { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color .2s; }

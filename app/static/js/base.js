@@ -14,6 +14,9 @@
  *   }>
  *   computeScore(joueur, rows, nb, gs) : number
  *   buildPayload(nb, rows, players)    : any
+ *   storageKey         : string   — clé localStorage complète pour la sauvegarde locale (optionnel)
+ *   captureExtra()     : any      — données supplémentaires à sauvegarder (optionnel)
+ *   restoreExtra(extra): void     — restauration des données supplémentaires (optionnel)
  * }
  *
  * PLAYERS_URL, GUESTS_URL et SUBMIT_URL sont injectés globalement par Jinja2.
@@ -44,13 +47,34 @@ export class GameScore {
     this.flash    = document.getElementById("flash");
     this.btnEnv   = document.getElementById("btn-envoyer");
 
+    this.storage          = (config.storageKey && window.ScoreStorage)
+      ? window.ScoreStorage.create(config.storageKey)
+      : null;
+    this._resetInProgress = false;
+    this._pendingRestore  = null;
+
     this._limitSelect();
 
     this.select.addEventListener("change", () => {
       this.nbJoueurs = parseInt(this.select.value);
       this.render();
+      this._saveSoon();
     });
     this.btnEnv.addEventListener("click", () => this.handleSubmit());
+
+    // Toute saisie dans le tableau déclenche la sauvegarde locale débattue.
+    this.tbody.addEventListener("input", () => this._saveSoon());
+
+    // Réinitialisation complète de la saisie (efface aussi la sauvegarde locale).
+    const btnReset = document.getElementById("btn-reset-saisie");
+    if (btnReset && this.storage) {
+      btnReset.addEventListener("click", () => {
+        if (!window.confirm("Réinitialiser la saisie ? Cette action est irréversible.")) return;
+        this._resetInProgress = true;
+        this.storage.clear();
+        window.location.reload();
+      });
+    }
 
     this._loadPlayers();
   }
@@ -75,8 +99,103 @@ export class GameScore {
       this.players = [];
     } finally {
       this.nbJoueurs = parseInt(this.select.value);
+      const saved = this.storage?.load() ?? null;
+      if (saved) this._pendingRestore = saved;
       this.render();
+      if (this._pendingRestore) {
+        this._restoreState(this._pendingRestore);
+        this._pendingRestore = null;
+      }
     }
+  }
+
+  // ─── Sauvegarde locale de la saisie ───────────────────────────────────────
+
+  _captureState() {
+    if (this._resetInProgress) return undefined;
+
+    const joueurs = [];
+    for (let j = 1; j <= this.nbJoueurs; j++) {
+      const sel = document.getElementById(`player_j${j}`);
+      const val = sel?.value;
+      const id  = val && val !== GENERIC_VALUE ? parseInt(val) : NaN;
+      joueurs.push(Number.isFinite(id) ? id : null);
+    }
+
+    const values = {};
+    this.tbody.querySelectorAll("input").forEach(inp => {
+      if (inp.id) values[inp.id] = inp.value;
+    });
+
+    return {
+      nbJoueurs: this.nbJoueurs,
+      joueurs,
+      guests: Array.from(this.guests.values()),
+      values,
+      extra: this.config.captureExtra ? this.config.captureExtra() : null,
+    };
+  }
+
+  _saveSoon() {
+    if (this.storage && !this._resetInProgress) {
+      this.storage.schedule(() => this._captureState());
+    }
+  }
+
+  _restoreState(state) {
+    if (!state || typeof state !== "object") return;
+
+    // Nombre de joueurs : uniquement si l'option correspondante existe encore.
+    const optionsNb = Array.from(this.select.options).map(opt => parseInt(opt.value));
+    const nbSauve   = state.nbJoueurs;
+    const nb        = Number.isInteger(nbSauve) && optionsNb.includes(nbSauve)
+      ? nbSauve
+      : this.nbJoueurs;
+
+    // Invités : à restaurer avant le render pour que les options soient proposées.
+    if (Array.isArray(state.guests)) {
+      state.guests.forEach(g => {
+        if (g && Number.isFinite(g.id)
+            && typeof g.prenom === "string"
+            && typeof g.nom === "string") {
+          this.guests.set(g.id, g);
+        }
+      });
+    }
+
+    this.select.value = String(nb);
+    this.nbJoueurs    = nb;
+    this.render();
+
+    // Joueurs sélectionnés.
+    if (Array.isArray(state.joueurs)) {
+      for (let j = 1; j <= this.nbJoueurs; j++) {
+        const id = state.joueurs[j - 1];
+        if (typeof id !== "number" || !Number.isFinite(id)) continue;
+
+        const sel = document.getElementById(`player_j${j}`);
+        if (!sel || !this._findPlayer(id)) continue;
+
+        sel.value         = String(id);
+        sel.dataset.prev  = sel.value;
+        this._updatePlayerHeader(j);
+      }
+    }
+
+    // Valeurs des champs (scores et champs extra).
+    if (state.values && typeof state.values === "object") {
+      this.tbody.querySelectorAll("input").forEach(inp => {
+        const v = state.values[inp.id];
+        if (typeof v === "string" && v !== "") inp.value = v;
+      });
+    }
+
+    if (typeof this.config.restoreExtra === "function") {
+      this.config.restoreExtra(state.extra);
+    }
+
+    this._updateScores();
+    this.setFlash("success", "Saisie précédente restaurée.");
   }
 
   // ─── Select joueur dans chaque colonne ────────────────────────────────────
@@ -118,6 +237,7 @@ export class GameScore {
       sel.dataset.prev = sel.value;
       this._updatePlayerHeader(j);
       this._updateScores();
+      this._saveSoon();
     });
 
     return sel;
@@ -343,6 +463,11 @@ export class GameScore {
         inp.min         = col.min ?? "0";
         inp.id          = `extra_${col.key}_s${ri}`;
         inp.name        = `extra_${col.key}_s${ri}`;
+        inp.autocomplete = "off";
+        if (inp.type === "number") {
+          inp.inputMode    = "numeric";
+          inp.enterKeyHint = "next";
+        }
         td.appendChild(inp);
         tr.appendChild(td);
       });
@@ -358,6 +483,9 @@ export class GameScore {
         inp.dataset.joueur = j;
         inp.id             = `score_s${ri}_j${j}`;
         inp.name           = `score_s${ri}_j${j}`;
+        inp.inputMode      = "numeric";
+        inp.enterKeyHint   = "next";
+        inp.autocomplete   = "off";
         inp.addEventListener("input", () => this._updateScores());
         td.appendChild(inp);
         tr.appendChild(td);
@@ -421,6 +549,7 @@ export class GameScore {
       });
 
       if (resp.ok) {
+        this.storage?.clear();
         this.setFlash("success", "✓ Scores envoyés avec succès !");
       } else {
         const err = await resp.json().catch(() => ({}));

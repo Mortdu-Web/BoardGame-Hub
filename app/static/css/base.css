@@ -221,6 +221,8 @@ main {
 .submit-section {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 20px;
 }
 
@@ -245,6 +247,27 @@ main {
 
 .btn-send:active {
   transform: translateY(1px);
+}
+
+/* Scopé .score-page pour ne pas toucher au .btn-reset de Très Futé */
+.score-page .btn-reset {
+  display: inline-block;
+  padding: 12px 24px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 500;
+  cursor: pointer;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  transition: all 0.25s;
+}
+
+.score-page .btn-reset:hover {
+  border-color: var(--gold);
+  color: var(--gold);
 }
 
 /* ── Flash message ── */
@@ -272,6 +295,12 @@ main {
   border-left-color: #c0614a;
   color: #c0614a;
   background: rgba(192, 97, 74, 0.06);
+}
+
+/* Les scripts de scores n'ajoutent pas .show : rendre les flashes visibles */
+.score-page .flash-msg.success,
+.score-page .flash-msg.error {
+  opacity: 1;
 }
 
 /* ── Responsive ── */
@@ -370,4 +399,175 @@ main.players-8 #score-table td {
   letter-spacing: 0.06em;
   line-height: 1.3;
   pointer-events: none;
+}
+
+/* ── Responsive tableau de scores (scopé .score-page : Très Futé utilise main.tf-main) ── */
+@media (max-width: 768px) {
+  main.score-page {
+    padding: 0 12px 40px;
+  }
+
+  .score-page .page-header {
+    padding: 32px 0 20px;
+    margin-bottom: 24px;
+  }
+
+  /* Zones tactiles / anti-zoom iOS */
+  .score-page #score-table td input,
+  .score-page #score-table td input[type="number"],
+  .score-page #score-table td input[type="text"],
+  .score-page #score-table select,
+  .score-page .control-group select,
+  .score-page .player-select {
+    font-size: 16px;
+  }
+
+  .score-page #score-table td input {
+    min-height: 44px;
+  }
+
+  .score-page .btn-send,
+  .score-page .btn-reset {
+    min-height: 48px;
+  }
+
+  .score-page .th-player {
+    min-height: 48px;
+  }
+
+  /* Défilement horizontal fluide */
+  .score-page .table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    max-width: 100%;
+    margin-bottom: 24px;
+  }
+
+  /* En-têtes de colonnes fixes */
+  .score-page #score-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--surface);
+  }
+
+  /* Première colonne fixe (libellés Saison/Type/Manche) */
+  .score-page #score-table th:first-child,
+  .score-page #score-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--surface);
+    box-shadow: 1px 0 0 var(--line);
+  }
+
+  .score-page #score-table thead th:first-child {
+    z-index: 4;
+  }
+
+  /* Cellules resserrées */
+  main.score-page #score-table th,
+  main.score-page #score-table td {
+    padding: 8px 10px;
+  }
+
+  /* Badges Train Mexicain : autoriser le retour à la ligne */
+  .score-page .badge-type {
+    white-space: normal;
+  }
+
+  /* Zone d'envoi toujours visible */
+  .score-page .submit-section {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    background: var(--bg);
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    justify-content: stretch;
+    gap: 10px;
+    margin-bottom: 0;
+  }
+
+  .score-page .submit-section .btn-send,
+  .score-page .submit-section .btn-reset {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    padding-left: 10px;
+    padding-right: 10px;
+    text-align: center;
+  }
+
+  /* Barre de contrôles */
+  .score-page .controls-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .score-page .controls-bar .control-group {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .score-page .control-group select {
+    flex: 1 1 auto;
+    min-height: 44px;
+    width: auto;
+  }
+
+  /* Bloc « Tour actuel » du Train Mexicain */
+  .score-page #tour-control {
+    gap: 10px;
+  }
+
+  .score-page #tour-control .btn-next-tour {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  main.score-page {
+    padding: 0 8px 40px;
+  }
+
+  .score-page .page-header {
+    padding: 24px 0 16px;
+    margin-bottom: 20px;
+  }
+
+  .score-page .page-header h1 {
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
+  }
+
+  main.score-page #score-table th,
+  main.score-page #score-table td {
+    padding: 6px 8px;
+  }
+
+  .score-page #score-table td input,
+  .score-page #score-table td input[type="number"],
+  .score-page #score-table td input[type="text"] {
+    min-width: 52px;
+  }
+
+  .score-page .controls-bar {
+    gap: 10px;
+  }
+
+  .score-page .control-group {
+    gap: 8px;
+  }
+
+  .score-page .submit-section .btn-send,
+  .score-page .submit-section .btn-reset {
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+  }
 }

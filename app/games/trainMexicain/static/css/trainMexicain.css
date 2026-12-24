@@ -97,6 +97,7 @@
   padding: .45rem .75rem;
   cursor: grab;
   user-select: none;
+  touch-action: manipulation;
   transition: box-shadow .15s, border-color .15s, background .15s;
 }
 
@@ -145,4 +146,37 @@
   color: #bbb;
   font-size: 1.1rem;
   cursor: grab;
+}
+
+/* Joueur sélectionné pour un échange tactile */
+.ordre-item.ordre-selected {
+  border-color: #ff8f00;
+  background: #fff3e0;
+  box-shadow: 0 0 0 3px rgba(255,143,0,.25);
+}
+
+/* ── Ergonomie mobile ── */
+@media (max-width: 768px) {
+  .ordre-container {
+    max-width: none;
+    width: 100%;
+    padding: .85rem .9rem 1rem;
+  }
+
+  .ordre-item {
+    min-height: 44px;
+  }
+
+  .ordre-name {
+    font-size: 0.95rem;
+  }
+
+  .ordre-grip {
+    display: none;
+  }
+
+  .btn-next-tour {
+    min-height: 44px;
+    padding: .5rem 1rem;
+  }
 }

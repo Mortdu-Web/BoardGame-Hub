@@ -22,9 +22,10 @@ const MANCHES = [
 
 class TourManager {
   constructor(gameScore) {
-    this.gs        = gameScore;
-    this.tourIndex = 0;
-    this.ordre     = [];
+    this.gs           = gameScore;
+    this.tourIndex    = 0;
+    this.ordre        = [];
+    this._selectedPos = null;
 
     this._buildOrdreTable();
 
@@ -46,7 +47,7 @@ class TourManager {
 
       const subtitle       = document.createElement("p");
       subtitle.className   = "ordre-subtitle";
-      subtitle.textContent = "Glissez pour réorganiser l'ordre de jeu";
+      subtitle.textContent = "Glissez ou touchez deux joueurs pour réorganiser";
       container.appendChild(subtitle);
 
       const list     = document.createElement("ol");
@@ -67,6 +68,7 @@ class TourManager {
     if (!list) return;
 
     list.innerHTML = "";
+    this._selectedPos = null;
 
     if (this.ordre.length !== nb) {
       this.ordre = Array.from({ length: nb }, (_, i) => i + 1);
@@ -114,7 +116,29 @@ class TourManager {
           this.tourIndex = 0;
           this._refreshOrdreList();
           this._refreshTourDisplay();
+          this.gs._saveSoon?.();
         }
+      });
+
+      // Réordonnancement tactile : toucher deux joueurs pour les échanger
+      li.addEventListener("click", () => {
+        if (this._selectedPos === null) {
+          this._selectedPos = pos;
+          li.classList.add("ordre-selected");
+          return;
+        }
+        if (this._selectedPos === pos) {
+          this._selectedPos = null;
+          li.classList.remove("ordre-selected");
+          return;
+        }
+        const otherPos = this._selectedPos;
+        [this.ordre[otherPos], this.ordre[pos]] = [this.ordre[pos], this.ordre[otherPos]];
+        this._selectedPos = null;
+        this.tourIndex = 0;
+        this._refreshOrdreList();
+        this._refreshTourDisplay();
+        this.gs._saveSoon?.();
       });
     });
 
@@ -160,10 +184,34 @@ class TourManager {
   nextTour() {
     this.tourIndex++;
     this._refreshTourDisplay();
+    this.gs._saveSoon?.();
+  }
+
+  restore(extra) {
+    if (!extra || !Array.isArray(extra.ordre)) return;
+
+    const nb = this.gs.nbJoueurs;
+    if (extra.ordre.length !== nb) return;
+
+    const nums = extra.ordre.map(Number);
+    const vus  = new Set();
+    for (const n of nums) {
+      if (!Number.isInteger(n) || n < 1 || n > nb || vus.has(n)) return;
+      vus.add(n);
+    }
+
+    this.ordre = nums;
+    this.tourIndex =
+      Number.isInteger(extra.tourIndex) && extra.tourIndex >= 0
+        ? extra.tourIndex
+        : 0;
+    this._refreshOrdreList();
   }
 }
 
 // ─── Instanciation du GameScore ───────────────────────────────────────────────
+
+let tourManager;
 
 const game = new GameScore({
   maxPlayers: 8,
@@ -171,6 +219,18 @@ const game = new GameScore({
   showType:   true,   // on affiche uniquement le double joué
 
   rows: MANCHES,
+
+  storageKey: "boardgame-hub:scores:trainMexicain:v1",
+
+  captureExtra() {
+    if (!tourManager) return null;
+    return { ordre: [...tourManager.ordre], tourIndex: tourManager.tourIndex };
+  },
+
+  restoreExtra(extra) {
+    if (!tourManager) return;
+    tourManager.restore(extra);
+  },
 
   // Score = somme des points restants — le plus bas gagne
   computeScore(j, rows, nb, gs) {
@@ -197,7 +257,7 @@ const game = new GameScore({
 
 // ─── TourManager branché sur le GameScore ────────────────────────────────────
 
-const tourManager = new TourManager(game);
+tourManager = new TourManager(game);
 
 const originalRender = game.render.bind(game);
 game.render = function () {

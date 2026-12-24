@@ -100,3 +100,20 @@ tr.add-round-row td {
   margin-top: 2px;
   text-align: center;
 }
+
+/* ── Responsive mobile ── */
+@media (max-width: 768px) {
+  /* Masque le watermark décoratif pour éviter tout débordement horizontal */
+  main::before {
+    display: none;
+  }
+
+  .btn-add-round {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .th-player .player-prenom {
+    font-size: 0.95rem;
+  }
+}

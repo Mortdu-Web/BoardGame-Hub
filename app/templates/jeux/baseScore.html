@@ -15,7 +15,7 @@
 {% endblock %}
 
 {% block content %}
-<main>
+<main class="score-page">
 
   <!-- ── En-tête de page ── -->
   <div class="page-header">
@@ -60,6 +60,9 @@
 
   <!-- ── Envoi ── -->
   <div class="submit-section">
+    <button class="btn-reset" id="btn-reset-saisie" type="button">
+      Réinitialiser la saisie
+    </button>
     <button class="btn-send" id="btn-envoyer" type="button">
       Envoyer au serveur
     </button>

@@ -27,9 +27,25 @@ class SkyjoScore {
     this.flash    = document.getElementById("flash");
     this.btnEnv   = document.getElementById("btn-envoyer");
 
+    // Sauvegarde locale de la saisie (module partagé, facultatif)
+    this.storage          = window.ScoreStorage?.create("boardgame-hub:scores:skyjo:v1") ?? null;
+    this._resetInProgress = false;
+    this._pendingRestore  = null;
+
+    const btnReset = document.getElementById("btn-reset-saisie");
+    if (btnReset) {
+      btnReset.addEventListener("click", () => {
+        if (!window.confirm("Réinitialiser la saisie ? Cette action est irréversible.")) return;
+        this._resetInProgress = true;
+        this.storage?.clear();
+        window.location.reload();
+      });
+    }
+
     this.select.addEventListener("change", () => {
       this.nbJoueurs = parseInt(this.select.value);
       this.render();
+      this._saveSoon();
     });
     this.btnEnv.addEventListener("click", () => this.handleSubmit());
 
@@ -48,8 +64,119 @@ class SkyjoScore {
       this.players = [];
     } finally {
       this.nbJoueurs = parseInt(this.select.value);
+      const saved = this.storage?.load() ?? null;
+      if (saved) this._pendingRestore = saved;
       this.render();
+
+      if (this._pendingRestore) {
+        const state = this._pendingRestore;
+        this._pendingRestore = null;
+        this._restoreState(state);
+      }
     }
+  }
+
+  // ─── Sauvegarde / restauration locale ─────────────────────────────────────
+
+  _captureState() {
+    if (this._resetInProgress) return undefined;
+
+    const joueurs = [];
+    for (let j = 1; j <= this.nbJoueurs; j++) {
+      const sel = document.getElementById(`player_j${j}`);
+      let id = null;
+      if (sel && sel.value && sel.value !== GENERIC_VALUE) {
+        const parsed = parseInt(sel.value);
+        if (!Number.isNaN(parsed)) id = parsed;
+      }
+      joueurs.push(id);
+    }
+
+    const values = {};
+    document.querySelectorAll(".round-row .score-input").forEach(inp => {
+      if (inp.id) values[inp.id] = inp.value;
+    });
+
+    return {
+      nbJoueurs: this.nbJoueurs,
+      joueurs,
+      guests:   Array.from(this.guests.values()),
+      rounds:   this.round,
+      values,
+    };
+  }
+
+  _saveSoon() {
+    if (this.storage && !this._resetInProgress) {
+      this.storage.schedule(() => this._captureState());
+    }
+  }
+
+  _restoreState(state) {
+    if (!state || typeof state !== "object" || Array.isArray(state)) return;
+
+    // Invités : à pré-remplir AVANT render() pour qu'ils figurent dans les selects
+    if (Array.isArray(state.guests)) {
+      for (const g of state.guests) {
+        if (
+          g && typeof g === "object" &&
+          Number.isInteger(g.id) &&
+          typeof g.prenom === "string" &&
+          typeof g.nom === "string"
+        ) {
+          this.guests.set(g.id, { id: g.id, prenom: g.prenom, nom: g.nom });
+        }
+      }
+    }
+
+    // Nombre de joueurs : entier 2..8 présent parmi les options du select
+    const optionsNb = Array.from(this.select.options).map(o => parseInt(o.value, 10));
+    const nbSauve   = Number(state.nbJoueurs);
+    const nbValide  =
+      Number.isInteger(nbSauve) && nbSauve >= 2 && nbSauve <= 8 &&
+      optionsNb.includes(nbSauve);
+    const nb = nbValide ? nbSauve : this.nbJoueurs;
+
+    this.select.value = String(nb);
+    this.nbJoueurs    = nb;
+    this.render();
+
+    // Joueurs sélectionnés
+    if (Array.isArray(state.joueurs)) {
+      for (let j = 1; j <= this.nbJoueurs; j++) {
+        const savedId = state.joueurs[j - 1];
+        if (savedId === null || savedId === undefined) continue;
+        const id = Number(savedId);
+        if (!Number.isInteger(id)) continue;
+
+        const sel = document.getElementById(`player_j${j}`);
+        if (!sel || !this._findPlayer(id)) continue;
+        if (!Array.from(sel.options).some(o => o.value === String(id))) continue;
+
+        sel.value        = String(id);
+        sel.dataset.prev = sel.value;
+        this._updatePlayerHeader(j);
+      }
+    }
+
+    // Manches : borner entre 1 et 500
+    const rounds = Number(state.rounds);
+    const cible  = Number.isInteger(rounds) ? Math.min(500, Math.max(1, rounds)) : 1;
+    while (this.round < cible) this._appendRoundRow(this.nbJoueurs);
+
+    // Valeurs saisies (les négatifs restent tels quels pour bloquer l'envoi)
+    if (state.values && typeof state.values === "object") {
+      document.querySelectorAll(".round-row .score-input").forEach(inp => {
+        if (!inp.id) return;
+        const value = state.values[inp.id];
+        if (typeof value === "string" && value !== "") {
+          inp.value = value;
+        }
+      });
+    }
+
+    this._updateTotals();
+    this.setFlash("success", "Saisie précédente restaurée.");
   }
 
   // ─── Select joueur dans chaque colonne d'en-tête ──────────────────────────
@@ -91,6 +218,7 @@ class SkyjoScore {
       sel.dataset.prev = sel.value;
       this._updatePlayerHeader(j);
       this._updateTotals();
+      this._saveSoon();
     });
 
     return sel;
@@ -221,7 +349,13 @@ class SkyjoScore {
       inp.dataset.joueur = j;
       inp.id             = `round_r${r}_j${j}`;
       inp.name           = `round_r${r}_j${j}`;
-      inp.addEventListener("input", () => this._updateTotals());
+      inp.inputMode      = "numeric";
+      inp.enterKeyHint   = "next";
+      inp.autocomplete   = "off";
+      inp.addEventListener("input", () => {
+        this._updateTotals();
+        this._saveSoon();
+      });
       td.appendChild(inp);
       tr.appendChild(td);
     }
@@ -252,6 +386,7 @@ class SkyjoScore {
     btn.textContent   = "+ Ajouter une manche";
     btn.addEventListener("click", () => {
       this._appendRoundRow(this.nbJoueurs);
+      this._saveSoon();
     });
 
     td.appendChild(btn);
@@ -348,6 +483,7 @@ class SkyjoScore {
 
       if (resp.ok) {
         this.setFlash("success", "✓ Scores envoyés avec succès !");
+        this.storage?.clear();
       } else {
         const err = await resp.json().catch(() => ({}));
         this.setFlash("error", `Erreur ${resp.status} : ${err.message || resp.statusText}`);

@@ -5,6 +5,7 @@ const BAREME_ROSE = [1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91, 105, 120];
 
 new GameScore({
   maxPlayers: 4,
+  storageKey: "boardgame-hub:scores:ohanami:v1",
   showSaison: true,   // colonne Saison visible
   showType:   true,   // colonne Type visible
 
